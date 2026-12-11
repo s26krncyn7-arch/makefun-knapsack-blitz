@@ -34,11 +34,12 @@ def solve_capacity(items, W, total_value):
     total_mask = (1 << (lanes * L)) - 1
     ones = total_mask // ((1 << L) - 1)
     guard = ones << (L - 1)
+    L1 = L - 1
     dp = 0
     for w, v in items:
         cand = ((dp + v * ones) << (w * L)) & total_mask
         t = ((dp | guard) - cand) & guard
-        m = t - (t >> (L - 1))
+        m = t - (t >> L1)
         dp = cand ^ ((dp ^ cand) & m)
     return dp >> (W * L)
 
@@ -59,6 +60,7 @@ def solve_value(items, W, total_value):
     total_mask = (1 << (lanes * L)) - 1
     ones = total_mask // ((1 << L) - 1)
     guard = ones << (L - 1)
+    L1 = L - 1
     dp = C * ones + C
     shifted_ones = {}
     for w, v in items:
@@ -68,7 +70,7 @@ def solve_value(items, W, total_value):
             shifted_ones[v] = so
         cand = ((dp << (v * L)) & total_mask) - w * so
         t = ((dp | guard) - cand) & guard
-        m = t - (t >> (L - 1))
+        m = t - (t >> L1)
         dp = cand ^ ((dp ^ cand) & m)
     feasible = ((dp | guard) - (C + 1) * ones) & guard
     return (feasible.bit_length() - 1) // L
@@ -129,9 +131,9 @@ def solve_mitm(items, W, total_value):
             rweights.append(s >> shift)
             rvalues.append(v)
     ans = 0
+    br = bisect_right
     for s in left:
-        total = (s & mask) + rvalues[bisect_right(rweights,
-                                                   W - (s >> shift)) - 1]
+        total = (s & mask) + rvalues[br(rweights, W - (s >> shift)) - 1]
         if total > ans:
             ans = total
     return ans
